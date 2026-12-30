@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Egypt Eclipse Atlas</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 50% 22%,#3d2d21,transparent 51%),#101112;color:#f6eee0;margin:0;font:18px/1.5 Georgia,serif;display:grid;place-items:center;min-height:100svh}main{text-align:center;width:min(92%,470px);padding:36px 16px}small,button,label{font:12px/1.5 system-ui,sans-serif;letter-spacing:.17em;text-transform:uppercase;color:#e3ba85}
+i{display:block;border-radius:50%;width:98px;height:98px;margin:0 auto 40px;background:#111113;box-shadow:0 -2px 2px #ffedc5,2px 0 1px #df9d52,0 0 23px #e0934685,0 0 70px #ad6534}
+h1{font:normal clamp(52px,10vw,74px)/1 Georgia;letter-spacing:-.045em;margin:12px 0 30px}p{color:#dacfc0;margin:16px auto;max-width:305px}
+form{max-width:330px;margin:30px auto;text-align:left}input,button{display:block;width:100%;padding:15px;margin:7px 0 14px;border:1px solid #926e4e;border-radius:3px;background:#191818;color:#f9efe2;font-size:16px}button{background:#eedac0;color:#221b15;font-size:13px;cursor:pointer}button:disabled{opacity:.65}#message{font:15px/1.5 system-ui;color:#fab}
+</style></head>
+<body><main><i></i><small>Egypt Eclipse 2027</small><h1>Atlas</h1>
+<p>Open your private link or enter your access key to view the plan.</p>
+<form><label for="access">Access key</label><input id="access" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required><button>Open Atlas</button></form>
+<p role="status" id="message"></p></main>
+<script>
+(async function(){
+const keyField=document.querySelector('input'),status=document.querySelector('#message'),button=document.querySelector('button')
+const secret=location.hash.slice(1)
+if(secret)history.replaceState(null,'',location.pathname)
+async function openPlan(raw){
+ button.disabled=true
+ keyField.value=''
+ status.textContent='Opening…'
+ try{
+  if(!window.isSecureContext||!crypto.subtle)throw Error('secure')
+  if(!/^[A-Za-z0-9_-]{43}$/.test(raw))throw Error()
+  const bytes=Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
+  const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+  const response=await fetch('./atlas.bin',{cache:'no-store',credentials:'omit'})
+  if(!response.ok)throw Error('file')
+  const data=new Uint8Array(await response.arrayBuffer())
+  const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+  document.open();document.write(new TextDecoder().decode(html));document.close()
+ }catch(e){status.textContent=e.message==='secure'?'Use the secure HTTPS address.':e.message==='file'?'Atlas could not load. Please try again.':'Check the access key and try again.';button.disabled=false}
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();openPlan(keyField.value.trim())}
+if(secret)await openPlan(secret)
+})()
+</script></body></html>
